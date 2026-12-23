@@ -1,0 +1,7 @@
+# Connect to the rmw_zenoh router on the host, expose the control API only on
+# loopback, and keep recordings on the persistent Mender data partition.
+RMW_ZENOH_MCAP_WRITER_ARGS="--connect tcp/127.0.0.1:7447 --rest-http-port 127.0.0.1:8000 --output-path /data/mcap"
+
+# systemd uses the REST API to finish an active MCAP cleanly before stopping
+# the writer. Keep this URL in sync with --rest-http-port above.
+RMW_ZENOH_MCAP_WRITER_STOP_URL="http://127.0.0.1:8000/@mcap/writer/stop"

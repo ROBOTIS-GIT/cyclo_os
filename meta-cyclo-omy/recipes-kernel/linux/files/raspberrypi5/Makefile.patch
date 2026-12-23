@@ -1,0 +1,32 @@
+Upstream-Status: Inappropriate [OMY UART overlay selection]
+
+diff --git a/arch/arm/boot/dts/overlays/Makefile b/arch/arm/boot/dts/overlays/Makefile
+index bdd02b8c6f0f..72c91952b452 100644
+--- a/arch/arm/boot/dts/overlays/Makefile
++++ b/arch/arm/boot/dts/overlays/Makefile
+@@ -324,7 +324,9 @@ dtbo-$(CONFIG_ARCH_BCM2835) += \
+ 	waveshare-can-fd-hat-mode-a.dtbo \
+ 	waveshare-can-fd-hat-mode-b.dtbo \
+ 	wittypi.dtbo \
+-	wm8960-soundcard.dtbo
++	wm8960-soundcard.dtbo \
++	uart-speed.dtbo \
++	dxl-uart.dtbo
+ 
+ targets += dtbs dtbs_install
+ targets += $(dtbo-y)
+diff --git a/arch/arm/boot/dts/overlays/overlay_map.dts b/arch/arm/boot/dts/overlays/overlay_map.dts
+index c2643b485bbc..a750738248d5 100644
+--- a/arch/arm/boot/dts/overlays/overlay_map.dts
++++ b/arch/arm/boot/dts/overlays/overlay_map.dts
+@@ -490,4 +490,10 @@ w1-gpio-pullup-pi5 {
+ 		bcm2712;
+ 	};
+ 
++	uart-speed {
++		bcm2712;
++	};
++	dxl-uart {
++		bcm2712;
++	};
+ };

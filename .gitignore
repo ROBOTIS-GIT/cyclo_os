@@ -1,0 +1,57 @@
+# kas / Yocto generated output
+/build/
+/kas/build/
+
+# External layers checked out by kas
+/poky/
+/openembedded-core/
+/bitbake/
+/meta-mender/
+/meta-mender-community/
+/meta-openembedded/
+/meta-lts-mixins/
+/meta-raspberrypi/
+/meta-tegra/
+/meta-tegra-community/
+/meta-tegrademo/
+/meta-virtualization/
+/kas/poky/
+/kas/openembedded-core/
+/kas/bitbake/
+/kas/meta-mender/
+/kas/meta-mender-community/
+/kas/meta-openembedded/
+/kas/meta-lts-mixins/
+/kas/meta-raspberrypi/
+/kas/meta-tegra/
+/kas/meta-tegra-community/
+/kas/meta-tegrademo/
+/kas/meta-virtualization/
+
+# Large Yocto caches and artifacts
+downloads/
+sstate-cache/
+tmp/
+cache/
+deploy/
+*.wic
+*.wic.*
+*.tegraflash.*
+*.mender
+*.dataimg
+
+# Local editor / OS noise
+.vscode/
+.vs/
+.idea/
+__pycache__/
+*.py[cod]
+*.suo
+*.VC.db
+*.VC.opendb
+*.ide
+*.ide-*
+*.bak
+*.swp
+*~
+.DS_Store

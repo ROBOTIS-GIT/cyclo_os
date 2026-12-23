@@ -1,0 +1,2 @@
+# Non-login shells (e.g. gnome-console) skip /etc/profile.
+[ -f /etc/profile.d/cyclo-os-prompt.sh ] && . /etc/profile.d/cyclo-os-prompt.sh

@@ -1,0 +1,3 @@
+# Run after 80-net-setup-link.rules has selected the final interface NAME.
+# NetworkManager also reapplies the setting on connection activation.
+ACTION=="add", SUBSYSTEM=="net", KERNEL=="wl*", RUN+="/usr/sbin/iw dev $name set power_save off"

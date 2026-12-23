@@ -1,0 +1,23 @@
+Upstream-Status: Inappropriate [embedded specific]
+
+--- a/net/ipv4/udp.c
++++ b/net/ipv4/udp.c
+@@ -1669,6 +1669,18 @@
+ {
+ 	sk_peek_offset_bwd(sk, len);
+ 
++	/* Finish control-loop receives without draining the allocator's CPU
++	 * page list on the consuming CPU. Only pass exclusive, stateless
++	 * buffers to this BSP's remote-free path.
++	 */
++	if (!skb_shared(skb) && !udp_skb_has_head_state(skb) &&
++	    !skb->destructor && !skb->sk && !skb_zcopy(skb) &&
++	    !skb_has_frag_list(skb) &&
++	    skb->alloc_cpu != raw_smp_processor_id()) {
++		skb_attempt_defer_free(skb);
++		return;
++	}
++
+ 	if (!skb_unref(skb))
+ 		return;
+ 

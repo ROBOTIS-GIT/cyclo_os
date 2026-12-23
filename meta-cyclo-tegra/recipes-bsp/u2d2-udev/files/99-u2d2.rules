@@ -1,0 +1,21 @@
+# ROBOTIS U2D2 (FTDI FT232HQ, VID:PID 0403:6014) udev rules.
+#
+# Goal: make /dev/ttyUSB0 (when the FTDI chip inside the U2D2 enumerates)
+# usable for high-rate Dynamixel control loops.
+#
+# Rule 1 -- latency_timer
+#   FTDI ftdi_sio's default latency_timer is 16 ms. That means after the
+#   chip has bytes to deliver to the host, it can wait up to 16 ms before
+#   flushing them, capping bus round-trip at ~32 ms (worst case). For
+#   Dynamixel position/velocity control at >100 Hz this is fatal. ROBOTIS'
+#   own DynamixelSDK docs tell users to drop it to 1 ms; same value is used
+#   by ros-humble-dynamixel-sdk's udev rule.
+#
+# Rule 2 -- /dev/u2d2 symlink + 0666 mode
+#   Pin a stable name independent of plug order, and grant read/write to
+#   non-root processes (docker containers, ROS2 nodes running as user)
+#   without needing dialout group plumbing.
+
+ACTION=="add", SUBSYSTEM=="usb-serial", DRIVER=="ftdi_sio", ATTR{latency_timer}="1"
+
+ACTION=="add", SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6014", SYMLINK+="u2d2", MODE="0666"

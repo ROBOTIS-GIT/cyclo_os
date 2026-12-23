@@ -1,0 +1,14 @@
+[Unit]
+Description=Set WiFi Regulatory Country Code
+After=local-fs.target
+RequiresMountsFor=/data
+Before=network-pre.target NetworkManager.service
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/set-wifi-country.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,52 @@
+name: Upload OS images
+description: Compress SD images and upload build artifacts with rsync
+
+inputs:
+  product:
+    description: Product whose images to upload
+    required: true
+  destination:
+    description: Remote directory relative to /srv
+    required: true
+  ssh-key:
+    description: Private key for the restricted upload account
+    required: true
+  known-hosts:
+    description: Verified SSH host key entries
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PRODUCT: ${{ inputs.product }}
+        DESTINATION: ${{ inputs.destination }}
+        OS_UPLOAD_SSH_KEY: ${{ inputs.ssh-key }}
+        OS_UPLOAD_KNOWN_HOSTS: ${{ inputs.known-hosts }}
+      run: |
+        test -n "$OS_UPLOAD_SSH_KEY"
+        test -n "$OS_UPLOAD_KNOWN_HOSTS"
+        umask 077
+        UPLOAD_DIR=$(mktemp -d)
+        trap 'rm -rf "$UPLOAD_DIR"' EXIT
+        printf '%s\n' "$OS_UPLOAD_SSH_KEY" > "$UPLOAD_DIR/key"
+        printf '%s\n' "$OS_UPLOAD_KNOWN_HOSTS" > "$UPLOAD_DIR/known_hosts"
+        export RSYNC_RSH="ssh -i $UPLOAD_DIR/key -o IdentitiesOnly=yes \
+        -o BatchMode=yes -o StrictHostKeyChecking=yes \
+        -o UserKnownHostsFile=$UPLOAD_DIR/known_hosts"
+
+        shopt -s nullglob
+        dir="$KAS_BUILD_DIR/tmp-$PRODUCT/deploy/images"
+        sha=$(git rev-parse --short=7 HEAD)
+        images=(
+          "$dir"/*/cyclo-os-"$PRODUCT"-[0-9]*-"$sha"-*.mender
+          "$dir"/*/cyclo-os-"$PRODUCT"-[0-9]*-"$sha"-*.tegraflash-tar.zst)
+        for image in "$dir"/*/cyclo-os-"$PRODUCT"-[0-9]*-"$sha"-*.sdimg; do
+          compressed="$UPLOAD_DIR/$(basename "$image").zst"
+          zstd -T0 "$image" -o "$compressed"
+          images+=("$compressed")
+        done
+        test "${#images[@]}" -gt 0
+        rsync -rtvLp --mkpath --chmod=D755,F644 \
+          "${images[@]}" "deploy@dev8-nginx.local:$DESTINATION/"

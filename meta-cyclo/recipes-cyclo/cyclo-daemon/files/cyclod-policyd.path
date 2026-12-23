@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch for Cyclo K1 policy configuration
+Documentation=https://github.com/ROBOTIS-GIT/cyclo_connect
+RequiresMountsFor=/data
+
+[Path]
+PathExists=/data/ai_sapiens/ai_sapiens_sim2real/config/k1_config.yaml
+
+[Install]
+WantedBy=multi-user.target

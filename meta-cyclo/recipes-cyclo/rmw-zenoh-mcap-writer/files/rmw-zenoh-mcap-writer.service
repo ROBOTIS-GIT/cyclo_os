@@ -1,0 +1,21 @@
+[Unit]
+Description=ROS 2 Zenoh MCAP writer
+Documentation=https://github.com/ZettaScaleLabs/rmw-zenoh-mcap-writer
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/data
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/default/rmw-zenoh-mcap-writer
+ExecStartPre=/usr/bin/install -d -m 0755 /data/mcap
+ExecStart=/usr/bin/rmw-zenoh-mcap-writer $RMW_ZENOH_MCAP_WRITER_ARGS
+ExecStop=-/usr/bin/curl --silent --show-error --max-time 8 $RMW_ZENOH_MCAP_WRITER_STOP_URL
+Restart=always
+RestartSec=2s
+TimeoutStopSec=10s
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

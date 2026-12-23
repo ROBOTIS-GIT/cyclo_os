@@ -1,0 +1,15 @@
+[Unit]
+Description=Apply low-latency @DYNAMIXEL_HUB_INTERFACE@ settings for DYNAMIXEL Hub
+DefaultDependencies=no
+Wants=network-pre.target sys-subsystem-net-devices-@DYNAMIXEL_HUB_INTERFACE@.device
+After=systemd-udevd.service sys-subsystem-net-devices-@DYNAMIXEL_HUB_INTERFACE@.device
+Before=network-pre.target NetworkManager.service network.target
+ConditionPathExists=/sys/class/net/@DYNAMIXEL_HUB_INTERFACE@
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/dynamixel-hub-ethernet-tuning.sh @DYNAMIXEL_HUB_INTERFACE@
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=Cyclo K1 policy HTTP service
+Documentation=https://github.com/ROBOTIS-GIT/cyclo_connect
+After=network.target
+RequiresMountsFor=/data
+ConditionPathExists=/data/ai_sapiens/ai_sapiens_sim2real/config/k1_config.yaml
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/cyclod-policyd \
+    --config /data/ai_sapiens/ai_sapiens_sim2real/config/k1_config.yaml \
+    --workspace-root /data/ai_sapiens/docker/workspace
+Restart=always
+RestartSec=2s

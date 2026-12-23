@@ -1,0 +1,12 @@
+[Unit]
+Description=Set Hostname Based on Serial Number
+Before=network-pre.target avahi-daemon.service
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/set-hostname.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

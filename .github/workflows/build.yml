@@ -1,0 +1,138 @@
+name: Yocto build
+
+on:
+  workflow_dispatch:
+    inputs:
+      product:
+        description: Product to build
+        type: choice
+        options:
+          - aisapiens-k1
+          - omy
+          - all
+  workflow_call:
+    inputs:
+      product:
+        description: Product to build, or all
+        type: string
+        required: true
+      ref:
+        description: Branch, tag, or commit to build
+        type: string
+      release-version:
+        description: Release to upload images to instead of staging
+        type: string
+        default: ""
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
+
+jobs:
+  build:
+    runs-on: [self-hosted, linux, x64]
+
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        product: >-
+          ${{ fromJSON(inputs.product == 'all'
+          && '["aisapiens-k1","omy"]'
+          || format('["{0}"]', inputs.product)) }}
+
+    env:
+      PRODUCT: ${{ matrix.product }}
+      KAS_BUILD_DIR: /home/rocky/yocto-build
+      DL_DIR: /home/rocky/yocto-cache/downloads
+      SSTATE_DIR: /home/rocky/yocto-cache/sstate
+      KAS_REPO_REF_DIR: /home/rocky/yocto-cache/repos
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Create build and cache directories
+        run: |
+          mkdir -p "$KAS_BUILD_DIR" "$DL_DIR" "$SSTATE_DIR" \
+            "$KAS_REPO_REF_DIR"
+
+      - name: Remove stale image work directory
+        run: |
+          rm -rf \
+            "$KAS_BUILD_DIR/tmp-$PRODUCT"/work/*/cyclo-image-* \
+            "$KAS_BUILD_DIR/tmp-$PRODUCT"/stamps/*/cyclo-image-*
+
+      - name: Build
+        env:
+          CYCLO_DAEMON_READONLY_SSH_KEY:
+            ${{ secrets.CYCLO_DAEMON_READONLY_SSH_KEY }}
+        run: |
+          test -n "$CYCLO_DAEMON_READONLY_SSH_KEY"
+          umask 077
+          SSH_DIR=$(mktemp -d)
+          trap 'rm -rf "$SSH_DIR"' EXIT
+          printf '%s\n' "$CYCLO_DAEMON_READONLY_SSH_KEY" > "$SSH_DIR/id_ed25519"
+          printf '%s %s %s\n' > "$SSH_DIR/known_hosts" \
+            github.com ssh-ed25519 \
+            AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+          ./scripts/kas-container.sh \
+            --ssh-dir "$SSH_DIR" \
+            --runtime-args \
+            "--name kas-${{ github.run_id }}-${{ github.run_attempt }}" \
+            build "kas/$PRODUCT.yml"
+
+      - name: Set staging upload directory
+        if: github.event_name == 'workflow_dispatch'
+        id: staging
+        run: |
+          directory="cyclo-os-staging/$PRODUCT/"
+          directory+="$(TZ=Asia/Seoul date +%Y%m%d-%H%M%S)-"
+          directory+="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          echo "destination=$directory" >> "$GITHUB_OUTPUT"
+
+      - name: Upload images to staging
+        if: github.event_name == 'workflow_dispatch'
+        uses: ./.github/actions/upload-images
+        with:
+          product: ${{ matrix.product }}
+          destination: ${{ steps.staging.outputs.destination }}
+          ssh-key: ${{ secrets.OS_UPLOAD_SSH_KEY }}
+          known-hosts: ${{ secrets.OS_UPLOAD_KNOWN_HOSTS }}
+
+      - name: Upload release images
+        if: inputs.release-version != ''
+        uses: ./.github/actions/upload-images
+        with:
+          product: ${{ matrix.product }}
+          destination: >-
+            ${{ format('cyclo-os/{0}/{1}',
+            matrix.product, inputs.release-version) }}
+          ssh-key: ${{ secrets.OS_UPLOAD_SSH_KEY }}
+          known-hosts: ${{ secrets.OS_UPLOAD_KNOWN_HOSTS }}
+
+      - name: Attach Mender images to GitHub Release
+        if: inputs.release-version != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.release-version }}
+        run: |
+          shopt -s nullglob
+          dir="$KAS_BUILD_DIR/tmp-$PRODUCT/deploy/images"
+          sha=$(git rev-parse --short=7 HEAD)
+          images=(
+            "$dir"/*/cyclo-os-"$PRODUCT"-[0-9]*-"$sha"-*.mender)
+          gh release upload "$VERSION" "${images[@]}" --clobber
+
+      - name: Clean up build container
+        if: always()
+        env:
+          CONTAINER_NAME: kas-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          if docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
+            docker rm -f "$CONTAINER_NAME"
+          fi

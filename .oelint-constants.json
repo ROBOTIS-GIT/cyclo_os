@@ -1,0 +1,29 @@
+{
+    "replacements": {
+        "machines": [
+            "p3768-0000-p3767-0000",
+            "raspberrypi5",
+            "tegra",
+            "tegra234"
+        ]
+    },
+    "variables": {
+        "known": [
+            "CYCLO_OS_LAYERDIR",
+            "IMAGE_ID",
+            "KERNEL_DEBUG",
+            "OS_RELEASE_FIELDS",
+            "PARTITION_FILE_EXTERNAL",
+            "PRETTY_NAME",
+            "SRCREV_machine",
+            "SRCREV_meta",
+            "TEGRA_OOT_MODULE_SKIP_MAKEFLAGS",
+            "TEGRA_OOT_WIFI_DRIVERS",
+            "module_conf_btusb",
+            "module_conf_rtw88_core",
+            "module_conf_rtw88_pci",
+            "module_conf_rtw89_core",
+            "module_conf_rtw89_pci"
+        ]
+    }
+}

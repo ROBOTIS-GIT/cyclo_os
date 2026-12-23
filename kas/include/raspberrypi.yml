@@ -1,0 +1,26 @@
+header:
+  version: 23
+
+repos:
+  meta-cyclo:
+    layers:
+      meta-cyclo-raspberrypi:
+
+  meta-raspberrypi:
+    url: https://github.com/agherzan/meta-raspberrypi.git
+    branch: wrynose
+    commit: 919588393f41b48cb6c5d832aa35e58a19b6762d
+
+  meta-mender-community:
+    url: https://github.com/mendersoftware/meta-mender-community.git
+    branch: wrynose
+    commit: ebad311b35c45b420e354a24c9ce5e1ee709a25e
+    layers:
+      meta-mender-raspberrypi:
+
+local_conf_header:
+  raspberrypi: |
+    RPI_USE_U_BOOT = "1"
+    ENABLE_UART = "1"
+    IMAGE_INSTALL:append = " kernel-image kernel-devicetree"
+    IMAGE_FSTYPES:remove = " rpi-sdimg tar.bz2 ext3 wic.bz2 wic.bmap"

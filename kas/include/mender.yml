@@ -1,0 +1,18 @@
+header:
+  version: 23
+
+repos:
+  meta-mender:
+    url: https://github.com/mendersoftware/meta-mender.git
+    branch: wrynose
+    commit: af44bda9237dfbdb09a6c6988ebfcb2486d1ea7d
+
+    layers:
+      meta-mender-core:
+
+local_conf_header:
+  mender-artifact: |
+    MENDER_ARTIFACT_NAME = "cyclo-os-${DISTRO_VERSION}-${CYCLO_OS_GIT_SHA}"
+
+  mender-full: |
+    INHERIT += "mender-full"

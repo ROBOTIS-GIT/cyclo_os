@@ -1,0 +1,6 @@
+# containerd keeps image content and snapshots under root. Docker 29 stores
+# its images here (containerd image store), so keep it on the Mender data
+# partition: the default /var/lib/containerd is on the rootfs and is replaced
+# by every OS update.
+version = 3
+root = "/data/containerd"

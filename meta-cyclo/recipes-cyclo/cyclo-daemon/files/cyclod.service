@@ -1,0 +1,16 @@
+[Unit]
+Description=Cyclo device daemon
+Documentation=https://github.com/ROBOTIS-GIT/cyclo_connect
+After=set-hostname.service NetworkManager.service
+Wants=set-hostname.service NetworkManager.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/cyclod
+Restart=always
+RestartSec=2s
+RuntimeDirectory=cyclod
+RuntimeDirectoryMode=0755
+
+[Install]
+WantedBy=multi-user.target

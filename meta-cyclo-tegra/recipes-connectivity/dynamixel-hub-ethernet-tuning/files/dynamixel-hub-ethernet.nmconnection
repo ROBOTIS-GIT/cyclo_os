@@ -1,0 +1,21 @@
+[connection]
+id=DYNAMIXEL Hub @DYNAMIXEL_HUB_INTERFACE@
+uuid=835a7600-71ca-4b13-9d98-960cb59bb8c3
+type=ethernet
+interface-name=@DYNAMIXEL_HUB_INTERFACE@
+autoconnect=true
+autoconnect-priority=999
+
+[ethernet]
+
+[ethtool]
+eee-enabled=false
+
+[ipv4]
+method=manual
+address1=192.168.200.201/31
+never-default=true
+link-local=2
+
+[ipv6]
+method=disabled

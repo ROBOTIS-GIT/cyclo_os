@@ -1,0 +1,65 @@
+header:
+  version: 23
+  includes:
+    - kas/include/base.yml
+    - kas/include/gui.yml
+    - kas/include/tegra.yml
+
+machine: p3768-0000-p3767-0000
+distro: cyclo-distro-headful
+target: cyclo-image-aisapiens
+
+local_conf_header:
+  cyclo_os_product: |
+    CYCLO_OS_PRODUCT = "aisapiens-k1"
+
+  hostname: |
+    CYCLO_MDNS_HOSTNAME_PREFIX = "k1-"
+
+  timezone: |
+    DEFAULT_TIMEZONE = "UTC"
+
+  build_dirs: |
+    # Keep Jetson/AI Sapiens build artifacts separate from the Raspberry Pi
+    # build. Both images use Mender packages with overlapping SPDX namespaces.
+    TMPDIR = "${TOPDIR}/tmp-aisapiens-k1"
+
+  network: |
+    DYNAMIXEL_HUB_INTERFACE:p3768-0000-p3767-0000 = "enP8p1s0"
+
+  hardware: |
+    DEVKIT_WIFI_RRECOMMENDS = ""
+    MACHINE_EXTRA_RDEPENDS:append = " packagegroup-cyclo-orin"
+    PREFERRED_PROVIDER_virtual/kernel = "linux-noble-nvidia-tegra-rt"
+    NVPMODEL_CONFIG_DEFAULT = "0"
+
+  boot_storage: |
+    USE_REDUNDANT_FLASH_LAYOUT_DEFAULT = "1"
+
+    # AISapiens K1 NVMe boot:
+    # boot/firmware stays in QSPI, kernel + ESP + rootfs A/B + Mender data
+    # all move onto /dev/nvme0n1. eMMC is left untouched.
+    TNSPEC_BOOTDEV = "nvme0n1p1"
+    PARTITION_LAYOUT_TEMPLATE = "flash_t234_qspi.xml"
+
+    # Generate the K1 layout from the BSP template with a 160 GiB UDA.
+    # meta-tegra appends _rootfs_ab for redundant root filesystems.
+    PARTITION_LAYOUT_EXTERNAL_DEFAULT = "flash_l4t_t234_nvme_bigdata.xml"
+
+    # 256 GB NVMe target: 256060514304 bytes, 500118192 sectors @ 512 B.
+    # TEGRA_EXTERNAL_DEVICE_SECTORS must match the real device size or
+    # tegrahost_v2 silently truncates external-secureflash.xml.
+    TEGRA_EXTERNAL_DEVICE_SECTORS = "500118192"
+
+    # Preserve the data partition size defined by the existing flash layout.
+    TEGRA_MENDER_UDA_SIZE_MB = ""
+    MENDER_BOOT_PART_SIZE_MB = "100"
+    MENDER_STORAGE_DEVICE = "/dev/nvme0n1"
+    MENDER_DATA_PART_NUMBER = "15"
+    # UDA has a fixed size and is followed by the rootfs slots.
+    MENDER_FEATURES_DISABLE:append = " mender-growfs-data"
+    # Layout: rootfs A/B = ~29 GiB each, data (/var/data) = ~156 GiB.
+    # Default MENDER_DATA_PART_SIZE_MB (128 MiB) would let rootfs halves
+    # balloon past IMAGE_ROOTFS_MAXSIZE, so we explicitly carve out data.
+    MENDER_STORAGE_TOTAL_SIZE_MB = "220000"
+    MENDER_DATA_PART_SIZE_MB = "160000"

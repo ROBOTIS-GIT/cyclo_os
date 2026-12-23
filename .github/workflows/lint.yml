@@ -1,0 +1,33 @@
+name: Lint
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  yaml:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: yamllint --strict .github/workflows .github/actions kas
+
+  shell:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: git ls-files -z '*.sh' | xargs -0 shellcheck
+
+  yocto:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx install oelint-adv==9.11.3
+      - run: |
+          git ls-files -z '*.bb' '*.bbappend' '*.bbclass' '*.inc' \
+            '*/conf/*.conf' |
+            xargs -0 oelint-adv --release wrynose --quiet --relpaths

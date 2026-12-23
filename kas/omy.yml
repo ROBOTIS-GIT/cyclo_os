@@ -1,0 +1,65 @@
+header:
+  version: 23
+  includes:
+    - kas/include/base.yml
+    - kas/include/raspberrypi.yml
+
+machine: raspberrypi5
+distro: cyclo-distro-headless
+target: cyclo-image-omy
+
+repos:
+  meta-cyclo:
+    layers:
+      meta-cyclo-omy:
+
+local_conf_header:
+  cyclo_os_product: |
+    CYCLO_OS_PRODUCT = "omy"
+
+  hostname: |
+    CYCLO_MDNS_HOSTNAME_PREFIX = "omy-"
+
+  timezone: |
+    DEFAULT_TIMEZONE = "UTC"
+
+  build_dirs: |
+    # Keep Raspberry Pi/OMY build artifacts separate from the Jetson build.
+    # Shared deploy/spdx output can otherwise cross-link package SPDX
+    # namespaces such as mender-update across machines.
+    TMPDIR = "${TOPDIR}/tmp-omy"
+
+  network: |
+    DISTRO_FEATURES:remove = "pni-names"
+    NETWORKMANAGER_MASKED_UNITS:append:pn-networkmanager = " \
+        systemd-networkd.service \
+        systemd-networkd.socket \
+    "
+    SYSTEMD_AUTO_ENABLE:systemd-networkd:pn-systemd = "disable"
+
+  hardware: |
+    # Keep the Pi 5 BCM43455 firmware and its shared Synaptics license flag.
+    MACHINE_EXTRA_RRECOMMENDS:remove = "linux-firmware-rpidistro-bcm43456"
+    LICENSE_FLAGS_ACCEPTED = "synaptics-killswitch"
+    LINUX_KERNEL_TYPE = "preempt-rt"
+    PREFERRED_VERSION_linux-raspberrypi = "6.6.%"
+    RPI_KERNEL_DEVICETREE_OVERLAYS:append:raspberrypi5 = " \
+        overlays/uart-speed.dtbo \
+        overlays/uart2-pi5.dtbo \
+        overlays/uart3-pi5.dtbo \
+        overlays/uart4-pi5.dtbo \
+    "
+    SERIAL_CONSOLES ?= "115200;ttyAMA0"
+
+  boot_storage: |
+    KERNEL_IMAGETYPE_UBOOT ?= "Image"
+    KERNEL_BOOTCMD ?= "booti"
+    UBOOT_MACHINE = "rpi_arm64_config"
+
+    MENDER_BOOT_PART_SIZE_MB = "100"
+    MENDER_STORAGE_TOTAL_SIZE_MB = "4096"
+
+  raspberrypi5_BCM2712D0: |
+    # At least the 2GB RAM version uses the D0 chip variant,
+    # which requires this.
+    RPI_KERNEL_DEVICETREE_OVERLAYS:append = " overlays/bcm2712d0.dtbo"

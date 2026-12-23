@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: GPL-2.0+
+/*
+ * Device tree overlay for dxl-uart driver on Raspberry Pi 5
+ *
+ * Converts PL011 UART(s) from the stock arm,pl011 TTY driver to the
+ * low-latency dxl-uart chardev driver.
+ *
+ * Usage in /boot/config.txt (or /boot/firmware/config.txt):
+ *
+ *   # First enable the UARTs you want to use:
+ *   dtoverlay=uart2-pi5      # GPIO 0 (TX) / 1 (RX)
+ *   dtoverlay=uart4-pi5      # Check pin assignments for your board
+ *
+ *   # Then apply this overlay to convert them to dxl-uart:
+ *   dtoverlay=dxl-uart
+ *
+ * After reboot:
+ *   /dev/ttyAMA2 -> /dev/dxl0
+ *   /dev/ttyAMA4 -> /dev/dxl1
+ */
+
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "brcm,bcm2712";
+
+	/* Convert uart2 (/dev/ttyAMA2) -> /dev/dxl0 */
+	fragment@0 {
+		target = <&rp1_uart2>;
+		__overlay__ {
+			compatible = "dxl,dxl-uart";
+			status = "okay";
+		};
+	};
+
+	/* Convert uart4 (/dev/ttyAMA4) -> /dev/dxl1 */
+	fragment@1 {
+		target = <&rp1_uart4>;
+		__overlay__ {
+			compatible = "dxl,dxl-uart";
+			status = "okay";
+		};
+	};
+};

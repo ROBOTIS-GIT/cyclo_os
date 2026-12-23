@@ -1,0 +1,18 @@
+Subject: [PATCH] libbpf: preserve const in resolve_full_path
+
+The strchr result points into the const search path. Keep that qualifier
+when building the Linux 6.6 tools with the Wrynose toolchain and libc.
+
+Upstream-Status: Pending
+
+--- a/tools/lib/bpf/libbpf.c
++++ b/tools/lib/bpf/libbpf.c
+@@ -11229,7 +11229,7 @@ static int resolve_full_path(const char *file, char *result, size_t result_sz)
+ 		if (!search_paths[i])
+ 			continue;
+ 		for (s = search_paths[i]; s != NULL; s = strchr(s, ':')) {
+-			char *next_path;
++			const char *next_path;
+ 			int seg_len;
+ 
+ 			if (s[0] == ':')

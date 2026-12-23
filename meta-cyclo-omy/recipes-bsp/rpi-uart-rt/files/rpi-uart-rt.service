@@ -1,0 +1,13 @@
+[Unit]
+Description=Apply Raspberry Pi UART RT runtime tuning
+After=local-fs.target systemd-sysctl.service
+Before=multi-user.target
+ConditionPathExists=/sys/devices/system/cpu
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/rpi-uart-rt-setup.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

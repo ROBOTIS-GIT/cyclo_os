@@ -1,0 +1,68 @@
+header:
+  version: 23
+
+repos:
+  meta-cyclo:
+    layers:
+      meta-cyclo-tegra:
+
+  meta-tegra:
+    url: https://github.com/OE4T/meta-tegra.git
+    branch: wrynose
+    commit: dd647e2828755ff1bead3f34eb79f3b26a7c9ed6
+  meta-tegra-community:
+    url: https://github.com/OE4T/meta-tegra-community.git
+    branch: wrynose
+    commit: dc9abdbac11b4acd6aa4dbffb2cbfc8d0d10b90f
+  meta-tegrademo:
+    url: https://github.com/OE4T/tegra-demo-distro.git
+    branch: wrynose
+    commit: 85f09c42611a927690db986f902e04ea9b1f1f0f
+    layers:
+      layers/meta-tegra-support:
+      layers/meta-demo-ci:
+      layers/meta-tegrademo:
+
+  meta-mender-community:
+    url: https://github.com/mendersoftware/meta-mender-community.git
+    branch: wrynose
+    commit: ebad311b35c45b420e354a24c9ce5e1ee709a25e
+    layers:
+      meta-mender-tegra/meta-mender-tegra-common:
+      meta-mender-tegra/meta-mender-tegra-classic:
+      meta-mender-tegra/meta-mender-tegra-jetpack7:
+
+local_conf_header:
+  tegra: |
+    KERNEL_ARGS:remove = "net.ifnames=0"
+    # these two classes only work as intended when being inherited in the
+    # OE4t setup-env.sh style environment, as they modify bblayers.conf
+    # and expect additional information on the host.
+    INHERIT:remove = "tegra-support-sanity distro_layer_buildinfo"
+    INHERIT += "tegra-mender-classic"
+    MENDER_FEATURES_ENABLE:append = " mender-growfs-data"
+    MENDER_FEATURES_DISABLE:append = " mender-uboot"
+    IMAGE_FSTYPES:tegra = "tegraflash-tar.zst mender dataimg"
+    IMAGE_FSTYPES:pn-tegra-minimal-initramfs:tegra = "${INITRAMFS_FSTYPES}"
+    IMAGE_FSTYPES:pn-tegra-initrd-flash-initramfs:tegra = \
+        "${TEGRA_INITRD_FLASH_INITRAMFS_FSTYPES}"
+
+  fetch_retries: |
+    # NVIDIA package/CDN fetches can occasionally fail transiently. Give wget
+    # a few more chances before BitBake gives up on source downloads.
+    FETCHCMD_wget = "/usr/bin/env wget \
+        -t 5 -T 180 \
+        --waitretry=10 --retry-connrefused \
+        --retry-on-http-error=429,500,502,503,504 \
+        --dns-timeout=30 --connect-timeout=30 --read-timeout=180 \
+        --user-agent=Mozilla/5.0"
+
+  observability: |
+    PACKAGE_EXCLUDE:append = " \
+        binutils gcc g++ cpp clang llvm \
+        make cmake ninja meson autoconf automake cargo rust \
+        bpftrace bcc kernel-devsrc \
+    "
+
+    SYSTEMD_AUTO_ENABLE:pn-sysstat = "disable"
+    PACKAGECONFIG:remove:pn-sysstat = "cron"

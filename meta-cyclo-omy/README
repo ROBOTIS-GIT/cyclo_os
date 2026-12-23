@@ -1,0 +1,5 @@
+# meta-cyclo-omy
+
+OMY applications and dedicated Pi5/HAT settings. Select this product layer
+only for OMY through `kas/omy.yml`. Other Raspberry Pi products
+should use `kas/include/raspberrypi.yml` without this layer.

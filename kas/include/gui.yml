@@ -1,0 +1,16 @@
+header:
+  version: 23
+
+repos:
+  meta-openembedded:
+    layers:
+      meta-gnome:
+      meta-multimedia:
+
+  meta-cyclo:
+    layers:
+      meta-cyclo-gui:
+
+local_conf_header:
+  webkit_build_resources: |
+    PARALLEL_MAKE:pn-webkitgtk = "-j 16"

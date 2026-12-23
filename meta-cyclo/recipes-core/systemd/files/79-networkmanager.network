@@ -1,0 +1,7 @@
+# Keep explicit 70-l4t*.network USB gadget rules; exclude remaining links
+# from networkd before the default 80-*.network rules can match.
+[Match]
+Name=*
+
+[Link]
+Unmanaged=yes

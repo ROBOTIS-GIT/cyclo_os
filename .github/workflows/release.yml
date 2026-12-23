@@ -1,0 +1,30 @@
+name: Release
+
+on:
+  pull_request:
+    branches: [release]
+    types: [opened, synchronize, edited, reopened, ready_for_review, closed]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    permissions:
+      contents: write
+    uses: ROBOTIS-GIT/github_workflows/.github/workflows/release.yml@main
+    with:
+      source_branch: main
+      target_branch: release
+
+  build:
+    needs: release
+    if: needs.release.outputs.published == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build.yml
+    with:
+      product: all
+      ref: ${{ needs.release.outputs.version }}
+      release-version: ${{ needs.release.outputs.version }}
+    secrets: inherit

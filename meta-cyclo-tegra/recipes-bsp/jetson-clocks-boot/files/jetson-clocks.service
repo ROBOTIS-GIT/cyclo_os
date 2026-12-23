@@ -1,0 +1,26 @@
+[Unit]
+# Pin Tegra CPU/GPU/EMC/DLA/PVA clocks to their per-power-model maximum, set
+# the fan PWM to maximum, and disable the cpufreq DVFS governor so per-core
+# frequency stays flat. This removes the single largest source of measurement
+# jitter on Jetson when running PREEMPT_RT workloads (cyclictest, real-time
+# control loops, etc.).
+#
+# Why this is a separate one-shot service (not "ExecStartPre=" on something
+# else): jetson_clocks must run *after* nvpmodel has selected the power
+# model, because the per-clock max value it pins is a function of the active
+# model. nvpmodel.service from tegra-nvpmodel is itself oneshot/RemainAfter,
+# so we order strictly After= it. ConditionPathExists keeps us from failing
+# loudly on non-Tegra rootfs reuse (e.g. someone yanking this recipe into a
+# different image without dragging tegra-tools along).
+Description=Pin Jetson CPU/GPU/EMC clocks and fan to max for RT determinism
+Documentation=https://docs.nvidia.com/jetson/archives/r36.3/DeveloperGuide/SD/PlatformPowerAndPerformance/JetsonOrinNanoSeries.html
+After=nvpmodel.service
+ConditionPathExists=/usr/bin/jetson_clocks
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/jetson_clocks --fan
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

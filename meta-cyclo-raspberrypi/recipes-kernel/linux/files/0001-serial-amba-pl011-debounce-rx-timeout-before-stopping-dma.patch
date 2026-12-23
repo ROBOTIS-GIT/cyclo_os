@@ -1,0 +1,138 @@
+Upstream-Status: Inappropriate [embedded specific]
+
+From: OMY UART investigation <noreply@robotis.com>
+Subject: [PATCH] serial: amba-pl011: debounce RX timeout before stopping DMA
+
+This implements an OMY-specific UART timing policy.
+
+On RP1 PL011 at 6.25Mbps, the fixed RX timeout interrupt window is only
+about 5.12us. Dynamixel status packets can contain short inter-byte gaps
+around 5-10us, so RTIS can fire before the packet is actually complete.
+
+When RTIS fires while RX DMA is still running, wait up to 50us and sample
+the DMA residue. If the residue decreases during that window, keep DMA
+running and clear only RTIS. This treats the interrupt as a premature
+timeout caused by an in-packet gap, avoiding the slow CPU FIFO drain path.
+
+If DMA does not progress, or if RXIS/error status is present, fall back to
+the existing RTIS handling path.
+
+v2: window widened 20us -> 50us. In-vivo kprobe measurement of the 20us
+build showed residual failures were defers timing out right at the window
+edge: worst-case progress-detection latency is gap duration plus the time
+for 8 bytes (DMA burst watermark, fifosize>>2) to accumulate at 1.6us/byte,
+which lands at ~20us. Successful defers early-exit, so the wider window
+only adds cost on genuine end-of-packet RTIS.
+
+Signed-off-by: OMY UART investigation <noreply@robotis.com>
+---
+diff --git a/drivers/tty/serial/amba-pl011.c b/drivers/tty/serial/amba-pl011.c
+index 80c57cb..652f632 100644
+--- a/drivers/tty/serial/amba-pl011.c
++++ b/drivers/tty/serial/amba-pl011.c
+@@ -381,6 +381,8 @@ static int pl011_fifo_to_tty(struct uart_amba_port *uap)
+ #ifdef CONFIG_DMA_ENGINE
+ 
+ #define PL011_DMA_BUFFER_SIZE PAGE_SIZE
++#define PL011_DMA_RX_RTIS_DEBOUNCE_US 50
++#define PL011_DMA_RX_RTIS_DEBOUNCE_STEP_US 5
+ 
+ static int pl011_dmabuf_init(struct dma_chan *chan, struct pl011_dmabuf *db,
+ 	enum dma_data_direction dir)
+@@ -1247,6 +1249,36 @@ static inline bool pl011_dma_rx_running(struct uart_amba_port *uap)
+ 	return uap->using_rx_dma && uap->dmarx.running;
+ }
+ 
++static bool pl011_dma_rx_progressed_during_rtim(struct uart_amba_port *uap)
++{
++	struct pl011_dmarx_data *dmarx = &uap->dmarx;
++	struct dma_chan *rxchan = dmarx->chan;
++	struct dma_tx_state state;
++	u32 prev_residue, residue;
++	int waited;
++
++	if (!rxchan)
++		return false;
++
++	rxchan->device->device_tx_status(rxchan, dmarx->cookie, &state);
++	prev_residue = state.residue;
++
++	for (waited = 0; waited < PL011_DMA_RX_RTIS_DEBOUNCE_US;
++	     waited += PL011_DMA_RX_RTIS_DEBOUNCE_STEP_US) {
++		udelay(PL011_DMA_RX_RTIS_DEBOUNCE_STEP_US);
++		rxchan->device->device_tx_status(rxchan, dmarx->cookie,
++						 &state);
++		residue = state.residue;
++
++		if (residue < prev_residue)
++			return true;
++
++		prev_residue = residue;
++	}
++
++	return false;
++}
++
+ #else
+ /* Blank functions if the DMA engine is not available */
+ static inline void pl011_dma_remove(struct uart_amba_port *uap)
+@@ -1298,6 +1330,11 @@ static inline bool pl011_dma_rx_running(struct uart_amba_port *uap)
+ 	return false;
+ }
+ 
++static inline bool pl011_dma_rx_progressed_during_rtim(struct uart_amba_port *uap)
++{
++	return false;
++}
++
+ #define pl011_dma_flush_buffer	NULL
+ #endif
+ 
+@@ -1581,6 +1618,8 @@ static irqreturn_t pl011_int(int irq, void *dev_id)
+ 	status = pl011_read(uap, REG_RIS) & uap->im;
+ 	if (status) {
+ 		do {
++			bool rx_deferred = false;
++
+ 			check_apply_cts_event_workaround(uap);
+ 
+ 			pl011_write(status & ~(UART011_TXIS|UART011_RTIS|
+@@ -1588,10 +1627,25 @@ static irqreturn_t pl011_int(int irq, void *dev_id)
+ 				    uap, REG_ICR);
+ 
+ 			if (status & (UART011_RTIS|UART011_RXIS)) {
+-				if (pl011_dma_rx_running(uap))
+-					pl011_dma_rx_irq(uap);
+-				else
++				if (pl011_dma_rx_running(uap)) {
++					if ((status & (UART011_RTIS |
++						       UART011_RXIS |
++						       UART011_OEIS |
++						       UART011_BEIS |
++						       UART011_PEIS |
++						       UART011_FEIS)) ==
++					    UART011_RTIS &&
++					    pl011_dma_rx_progressed_during_rtim(uap)) {
++						pl011_write(UART011_RTIS, uap,
++							    REG_ICR);
++						status &= ~UART011_RTIS;
++						rx_deferred = true;
++					} else {
++						pl011_dma_rx_irq(uap);
++					}
++				} else {
+ 					pl011_rx_chars(uap);
++				}
+ 			}
+ 			if (status & (UART011_DSRMIS|UART011_DCDMIS|
+ 				      UART011_CTSMIS|UART011_RIMIS))
+@@ -1599,6 +1653,9 @@ static irqreturn_t pl011_int(int irq, void *dev_id)
+ 			if (status & UART011_TXIS)
+ 				pl011_tx_chars(uap, true);
+ 
++			if (rx_deferred)
++				break;
++
+ 			if (pass_counter-- == 0)
+ 				break;
+ 
